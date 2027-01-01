@@ -79,6 +79,9 @@ public class ItemSelectiveWrench extends ItemSuperchargedWrench {
     }
 
     private <T extends TileEntity> boolean onItemUseTileEntity(T tileEntity, ItemStack heldItem, EntityPlayer player, World world, int side, Block scanBlock, int scanMeta) {
+
+        int fail_count = 0;
+
         if (!world.isRemote) {
             HoloScanner scanner = HoloExtractor.scanTileEntity(tileEntity, side);
             if(scanner == null) {
@@ -114,7 +117,8 @@ public class ItemSelectiveWrench extends ItemSuperchargedWrench {
                         break tryBreak;
                     }
 
-                    FMLLog.warning("Can't actually disassemble block: %s:%d", block.getUnlocalizedName(), blockMeta);
+                    // Cannot break this block
+                    fail_count++;
                 }
 
                 slot = (slot + 1) % scanner.multiblockLocations.size();
@@ -129,8 +133,10 @@ public class ItemSelectiveWrench extends ItemSuperchargedWrench {
             int broken_blocks = break_capacity - break_capacity_remaining;
             damageOrConsumeMana(heldItem, player, broken_blocks, ItemDisassemblyWrench.DISASSEMBLY_MANA);
 
-            if (broken_blocks == 0) {
+            if (broken_blocks == 0 && fail_count == 0) {
                 player.addChatMessage(new ChatComponentTranslation("botanichorizons.chat.disassembly.complete"));
+            } else if (broken_blocks == 0) { // fail count > 0
+                player.addChatMessage(new ChatComponentTranslation("botanichorizons.chat.disassembly.obstructed"));
             } else { // broken_blocks > 0
                 player.addChatMessage(new ChatComponentTranslation("botanichorizons.chat.disassembly.amount", "" + broken_blocks));
             }
